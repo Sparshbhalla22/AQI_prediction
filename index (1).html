@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AuraAir | Atmospheric Precision</title>
+<meta name="description" content="Real-time AQI predictions powered by AI image analysis and live atmospheric data."/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+/* ── Additional Styles ── */
+:root {
+  --primary:#68c8ff; --primary-dim:#02aeef; --primary-fixed:#71caff;
+  --secondary:#ffb778; --secondary-dim:#fd9000;
+  --tertiary:#b5ffc2; --tertiary-dim:#24f07e; --tertiary-container:#3fff8b;
+  --error:#ff716c; --error-dim:#c94947; --error-container:#8a1a1e;
+  --surface:#0a0f12; --surface-container:#141b1f; --surface-container-high:#192125;
+  --surface-container-highest:#1e272c; --surface-container-low:#0e1418;
+  --surface-container-lowest:#000000; --surface-bright:#232e34;
+  --on-surface:#dde7ee; --on-surface-variant:#a3acb3;
+  --on-primary:#003f5a; --outline:#6d777d; --outline-variant:#40494f;
+  --secondary-container:#3c1e00; --primary-container:#2dbcfe;
+  --aqi-good:#3fff8b; --aqi-moderate:#ffca9e; --aqi-sensitive:#ff9933;
+  --aqi-unhealthy:#ff716c; --aqi-very:#cc0066; --aqi-hazardous:#7e0023;
+  --font-display:'Plus Jakarta Sans',sans-serif; --font-body:'Manrope',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--surface);color:var(--on-surface);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:var(--font-display)}
+a{text-decoration:none;color:inherit}
+button{cursor:pointer;border:none;background:none;font-family:var(--font-body)}
+input{font-family:var(--font-body);outline:none}
+.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;vertical-align:middle}
+
+/* Glass */
+.glass{background:rgba(14,20,24,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(64,73,79,.3)}
+
+/* Nav */
+.nav-shell{position:fixed;top:0;width:100%;z-index:100;background:rgba(10,15,18,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-bottom:1px solid rgba(64,73,79,.18)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;max-width:1600px;margin:0 auto;gap:1rem}
+.nav-logo{font-family:var(--font-display);font-size:1.5rem;font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,var(--primary-fixed),var(--primary-dim));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-links{display:flex;gap:.25rem;align-items:center}
+.nav-link{display:flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:9999px;font-size:.82rem;font-weight:600;color:var(--on-surface-variant);transition:all .3s ease;border:none;background:none}
+.nav-link:hover{background:var(--surface-container);color:var(--on-surface)}
+.nav-link.active{background:var(--surface-container-high);color:var(--primary)}
+.nav-link .material-symbols-outlined{font-size:18px}
+.nav-actions{display:flex;align-items:center;gap:.5rem}
+.search-wrap{position:relative}
+.search-wrap .material-symbols-outlined{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);font-size:18px;color:var(--outline);pointer-events:none}
+.search-input{background:var(--surface-container);border:1px solid rgba(64,73,79,.4);border-radius:9999px;padding:.5rem 1rem .5rem 2.5rem;font-size:.82rem;color:var(--on-surface);width:220px;transition:all .35s ease}
+.search-input::placeholder{color:var(--outline)}
+.search-input:focus{border-color:rgba(104,200,255,.5);background:var(--surface-container-high);width:280px}
+.icon-btn{width:40px;height:40px;border-radius:9999px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);transition:all .3s ease}
+.icon-btn:hover{background:var(--surface-container);color:var(--on-surface)}
+
+/* Pages */
+.page{display:none;min-height:100vh;padding-top:72px}
+.page.active{display:block}
+.page-content{max-width:1600px;margin:0 auto;padding:2rem 2rem 4rem}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);display:block;margin-bottom:.5rem}
+.page-title{font-size:clamp(2rem,4vw,3rem);font-weight:900;letter-spacing:-.04em;line-height:1.1}
+
+/* Bento */
+.bento-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:1.5rem}
+@media(max-width:900px){.bento-grid{grid-template-columns:1fr}}
+.col-8{grid-column:span 8}
+.col-4{grid-column:span 4}
+.col-12{grid-column:span 12}
+@media(max-width:900px){.col-8,.col-4,.col-12{grid-column:span 1}}
+
+/* Card */
+.card-glass{background:rgba(20,27,31,.75);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(64,73,79,.22);border-radius:1.25rem;transition:border-color .4s ease}
+.card-glass:hover{border-color:rgba(104,200,255,.15)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.5rem;border-radius:9999px;font-size:.875rem;font-weight:700;transition:all .3s ease;border:none}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--on-primary);box-shadow:0 8px 24px rgba(104,200,255,.2)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(104,200,255,.32)}
+.btn-secondary{background:var(--surface-container-high);color:var(--on-surface)}
+.btn-secondary:hover{background:var(--surface-bright)}
+.btn-icon{width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;background:var(--surface-container);color:var(--on-surface-variant);transition:all .3s ease}
+.btn-icon:hover{background:var(--surface-container-high);color:var(--on-surface)}
+.btn-sm{padding:.4rem 1rem;font-size:.78rem}
+
+/* AQI Gauge */
+.gauge-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.gauge-overlay{position:absolute;display:flex;flex-direction:column;align-items:center;gap:.2rem}
+.gauge-value{font-family:var(--font-display);font-size:4.5rem;font-weight:900;line-height:1;letter-spacing:-.04em}
+.gauge-label{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+@keyframes pulse-ring{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.5);opacity:0}}
+.pulse-dot{position:relative;display:inline-block;width:10px;height:10px;border-radius:9999px}
+.pulse-dot::after{content:'';position:absolute;inset:0;border-radius:9999px;background:inherit;animation:pulse-ring 2s ease-out infinite}
+@keyframes drift{from{transform:translateX(-25px) translateY(0)}to{transform:translateX(25px) translateY(-15px)}}
+
+/* Atmosphere BG */
+.bg-atm{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bg-blob{position:absolute;border-radius:9999px;filter:blur(100px);opacity:.35}
+.bg-blob-1{width:600px;height:600px;background:radial-gradient(circle,var(--primary-container),transparent);top:-10%;right:-5%;animation:drift 25s ease-in-out infinite alternate}
+.bg-blob-2{width:500px;height:500px;background:radial-gradient(circle,var(--secondary-container),transparent);bottom:-15%;left:-5%;animation:drift 20s ease-in-out infinite alternate-reverse}
+.bg-blob-3{width:380px;height:380px;background:radial-gradient(circle,rgba(63,255,139,.1),transparent);top:40%;left:30%;animation:drift 30s ease-in-out infinite alternate}
+
+/* metric card */
+.metric-card{background:rgba(20,27,31,.7);border:1px solid rgba(64,73,79,.2);border-radius:1rem;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;transition:all .3s ease}
+.metric-card:hover{border-color:rgba(104,200,255,.2);transform:translateY(-2px)}
+.metric-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--outline);margin-bottom:.3rem}
+.metric-value{font-family:var(--font-display);font-size:1.5rem;font-weight:700}
+
+/* multi-city grid */
+.city-card{background:rgba(20,27,31,.75);border:1px solid rgba(64,73,79,.2);border-radius:1rem;padding:1.2rem 1.4rem;display:flex;align-items:center;gap:1rem;cursor:pointer;transition:all .35s ease}
+.city-card:hover{border-color:rgba(104,200,255,.25);transform:translateY(-3px);background:rgba(25,33,37,.9)}
+.city-bullet{width:46px;height:46px;border-radius:.75rem;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.city-aqi{font-family:var(--font-display);font-size:1.6rem;font-weight:900;line-height:1}
+.city-name-text{font-size:.82rem;font-weight:600;color:var(--on-surface-variant)}
+.city-status{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.aqi-badge{padding:.2rem .7rem;border-radius:9999px;font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+/* Upload zone */
+.upload-zone{border:2px dashed rgba(104,200,255,.25);border-radius:1.5rem;background:rgba(104,200,255,.03);padding:2.5rem 2rem;text-align:center;cursor:pointer;transition:all .35s ease;position:relative}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--primary);background:rgba(104,200,255,.07)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* Prediction result card */
+.model-bar-wrap{margin-bottom:.8rem}
+.model-bar-label{display:flex;justify-content:space-between;font-size:.78rem;font-weight:600;color:var(--on-surface-variant);margin-bottom:.3rem}
+.model-bar-track{height:6px;background:var(--surface-container-high);border-radius:9999px;overflow:hidden}
+.model-bar-fill{height:100%;border-radius:9999px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem}
+.toast{display:flex;align-items:center;gap:.75rem;background:var(--surface-container-highest);border:1px solid rgba(64,73,79,.4);border-radius:1rem;padding:.9rem 1.2rem;box-shadow:0 8px 32px rgba(0,0,0,.4);font-size:.875rem;min-width:260px;animation:toast-in .3s ease}
+@keyframes toast-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+.toast-out{animation:toast-out .3s ease forwards}
+@keyframes toast-out{to{opacity:0;transform:translateX(40px)}}
+
+/* Loading spinner */
+.spinner{width:36px;height:36px;border:3px solid rgba(104,200,255,.2);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Scan line animation */
+@keyframes scan{0%{top:0%;opacity:1}95%{opacity:.6}100%{top:100%;opacity:0}}
+.scan-line{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--primary),transparent);animation:scan 3s linear infinite;top:0}
+
+/* Hover aqi ring transition fix */
+#aqi-ring, #prediction-ring{transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1), stroke .5s ease}
+
+/* Section separator */
+.section-label{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--outline);display:flex;align-items:center;gap:.75rem;margin-bottom:1.2rem}
+.section-label::after{content:'';flex:1;height:1px;background:var(--outline-variant);opacity:.4}
+</style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toast-container"></div>
+
+<!-- Background Atmosphere -->
+<div class="bg-atm" aria-hidden="true">
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+</div>
+
+<!-- Navigation -->
+<header class="nav-shell">
+  <div class="nav-inner">
+    <div style="display:flex;align-items:center;gap:1.5rem">
+      <span class="nav-logo">AuraAir</span>
+      <nav class="nav-links">
+        <button class="nav-link active" data-page="dashboard" id="nav-dashboard">
+          <span class="material-symbols-outlined">dashboard</span> Dashboard
+        </button>
+        <button class="nav-link" data-page="cities" id="nav-cities">
+          <span class="material-symbols-outlined">public</span> World Cities
+        </button>
+        <button class="nav-link" data-page="predict" id="nav-predict">
+          <span class="material-symbols-outlined">image_search</span> Image Predict
+        </button>
+      </nav>
+    </div>
+    <div class="nav-actions">
+      <div class="search-wrap">
+        <span class="material-symbols-outlined">search</span>
+        <input id="city-search-input" class="search-input" placeholder="Search city…" type="text" autocomplete="off"/>
+        <div id="search-suggestions" style="display:none;position:absolute;top:110%;left:0;right:0;background:var(--surface-container-highest);border:1px solid var(--outline-variant);border-radius:.75rem;overflow:hidden;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,.4)"></div>
+      </div>
+      <button class="icon-btn" id="btn-refresh" title="Refresh">
+        <span class="material-symbols-outlined">refresh</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── PAGE: DASHBOARD ───────── -->
+<main class="page active" id="page-dashboard">
+  <div class="page-content">
+    <!-- Header -->
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;margin-bottom:2.5rem">
+      <div>
+        <span class="eyebrow">Atmospheric Precision</span>
+        <h1 class="page-title" id="city-name">Loading…</h1>
+        <div style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem;color:var(--outline);font-size:.82rem">
+          <span class="material-symbols-outlined" style="font-size:16px">schedule</span>
+          <span id="last-updated">Fetching data…</span>
+          <span style="margin-left:.5rem;display:flex;align-items:center;gap:.4rem" id="live-badge">
+            <span class="pulse-dot" style="background:var(--tertiary-dim)"></span>
+            <span style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--tertiary-dim)">Live</span>
+          </span>
+        </div>
+      </div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <button class="btn btn-secondary btn-sm" id="btn-locate">
+          <span class="material-symbols-outlined">my_location</span> My Location
+        </button>
+        <button class="btn btn-primary btn-sm" id="btn-force-sync">
+          <span class="material-symbols-outlined" id="sync-icon">refresh</span> Force Sync
+        </button>
+      </div>
+    </div>
+
+    <!-- Bento Grid -->
+    <div class="bento-grid">
+
+      <!-- AQI Gauge Card (col 8) -->
+      <div class="card-glass col-8" style="padding:2.5rem;display:flex;flex-direction:column;gap:2rem">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:2.5rem">
+          <!-- Gauge -->
+          <div class="gauge-wrap" style="width:220px;height:220px;flex-shrink:0">
+            <svg width="220" height="220" style="transform:rotate(-90deg)">
+              <circle cx="110" cy="110" r="90" fill="transparent" stroke="var(--surface-container-highest)" stroke-width="18"/>
+              <circle id="aqi-ring" cx="110" cy="110" r="90" fill="transparent" stroke="var(--aqi-good)" stroke-width="18" stroke-dasharray="565" stroke-dashoffset="565" stroke-linecap="round"/>
+            </svg>
+            <div class="gauge-overlay">
+              <span class="gauge-value" id="aqi-value">--</span>
+              <span class="gauge-label" id="aqi-label" style="color:var(--aqi-good)">--</span>
+            </div>
+          </div>
+
+          <!-- Info -->
+          <div style="flex:1;min-width:200px">
+            <h2 id="aqi-status-title" style="font-size:1.8rem;font-weight:800;margin-bottom:.6rem">Analyzing…</h2>
+            <p id="aqi-desc" style="color:var(--on-surface-variant);line-height:1.7;font-size:.9rem">Connecting to atmospheric data sources.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem" id="pollutant-chips">
+              <!-- chips inserted by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom metric strip -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:.75rem;border-top:1px solid rgba(64,73,79,.2);padding-top:1.5rem">
+          <div>
+            <div class="metric-label">PM 2.5</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-pm25">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">µg/m³</div>
+          </div>
+          <div>
+            <div class="metric-label">PM 10</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-pm10">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">µg/m³</div>
+          </div>
+          <div>
+            <div class="metric-label">O₃ Ozone</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-o3">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">ppb</div>
+          </div>
+          <div>
+            <div class="metric-label">NO₂</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-no2">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">ppb</div>
+          </div>
+          <div>
+            <div class="metric-label">SO₂</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-so2">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">ppb</div>
+          </div>
+          <div>
+            <div class="metric-label">CO</div>
+            <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="val-co">--</div>
+            <div style="font-size:.68rem;color:var(--outline)">ppm</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health Card (col 4) -->
+      <div class="card-glass col-4" style="padding:2rem">
+        <div style="display:flex;align-items:center;gap:.8rem;margin-bottom:1.4rem">
+          <span class="material-symbols-outlined" style="color:var(--primary);font-size:22px;background:rgba(104,200,255,.12);padding:.5rem;border-radius:.6rem">health_and_safety</span>
+          <h3 style="font-size:1.05rem;font-weight:700">Health Guide</h3>
+        </div>
+        <ul id="health-list" style="list-style:none;display:flex;flex-direction:column;gap:1rem">
+          <li style="color:var(--on-surface-variant);font-size:.85rem">Connecting…</li>
+        </ul>
+        <div id="dominant-pollutant" style="margin-top:1.5rem;padding:1rem;border-radius:.9rem;background:rgba(104,200,255,.06);border:1px solid rgba(104,200,255,.12);display:none">
+          <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--outline);margin-bottom:.4rem">Dominant Pollutant</div>
+          <div id="dominant-pol-name" style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--primary)">--</div>
+        </div>
+      </div>
+
+      <!-- Weather metrics (col 12) -->
+      <div class="col-12" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.9rem">
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Temperature</div>
+            <div class="metric-value" id="val-temp">-- °C</div>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:2.2rem;color:var(--primary-dim);opacity:.35">device_thermostat</span>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Humidity</div>
+            <div class="metric-value" id="val-humidity">-- %</div>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:2.2rem;color:var(--primary-dim);opacity:.35">water_drop</span>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Wind Speed</div>
+            <div class="metric-value" id="val-wind">-- m/s</div>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:2.2rem;color:var(--primary-dim);opacity:.35">air</span>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Pressure</div>
+            <div class="metric-value" id="val-pressure">-- hPa</div>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:2.2rem;color:var(--primary-dim);opacity:.35">compress</span>
+        </div>
+        <div class="metric-card">
+          <div>
+            <div class="metric-label">Dew Point</div>
+            <div class="metric-value" id="val-dew">-- °C</div>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:2.2rem;color:var(--primary-dim);opacity:.35">dew_point</span>
+        </div>
+      </div>
+
+      <!-- AQI Scale (col 12) -->
+      <div class="col-12">
+        <div class="card-glass" style="padding:1.5rem">
+          <div class="section-label">AQI Scale Reference</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem">
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(63,255,139,.12);border:1px solid rgba(63,255,139,.2)">
+              <div style="font-size:.68rem;font-weight:700;color:var(--aqi-good);letter-spacing:.06em;text-transform:uppercase">Good</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">0 – 50</div>
+            </div>
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(255,202,158,.1);border:1px solid rgba(255,202,158,.2)">
+              <div style="font-size:.68rem;font-weight:700;color:var(--aqi-moderate);letter-spacing:.06em;text-transform:uppercase">Moderate</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">51 – 100</div>
+            </div>
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(255,153,51,.1);border:1px solid rgba(255,153,51,.2)">
+              <div style="font-size:.68rem;font-weight:700;color:var(--aqi-sensitive);letter-spacing:.06em;text-transform:uppercase">Sensitive</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">101 – 150</div>
+            </div>
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(255,113,108,.1);border:1px solid rgba(255,113,108,.2)">
+              <div style="font-size:.68rem;font-weight:700;color:var(--aqi-unhealthy);letter-spacing:.06em;text-transform:uppercase">Unhealthy</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">151 – 200</div>
+            </div>
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(204,0,102,.1);border:1px solid rgba(204,0,102,.2)">
+              <div style="font-size:.68rem;font-weight:700;color:var(--aqi-very);letter-spacing:.06em;text-transform:uppercase">Very Unhealthy</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">201 – 300</div>
+            </div>
+            <div style="padding:.7rem 1rem;border-radius:.7rem;background:rgba(126,0,35,.15);border:1px solid rgba(126,0,35,.3)">
+              <div style="font-size:.68rem;font-weight:700;color:#ef4444;letter-spacing:.06em;text-transform:uppercase">Hazardous</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1rem">301+</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ── PAGE: WORLD CITIES ─────── -->
+<main class="page" id="page-cities">
+  <div class="page-content">
+    <div style="margin-bottom:2.5rem">
+      <span class="eyebrow">Global Coverage</span>
+      <h1 class="page-title">World City AQI</h1>
+      <p style="color:var(--on-surface-variant);margin-top:.5rem;font-size:.9rem">Real-time air quality index for major cities worldwide. Click any city to view details.</p>
+    </div>
+
+    <!-- Quick filter bar -->
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem">
+      <button class="btn btn-secondary btn-sm city-filter active" data-filter="all">All</button>
+      <button class="btn btn-secondary btn-sm city-filter" data-filter="good">🟢 Good</button>
+      <button class="btn btn-secondary btn-sm city-filter" data-filter="moderate">🟡 Moderate</button>
+      <button class="btn btn-secondary btn-sm city-filter" data-filter="unhealthy">🔴 Unhealthy</button>
+      <button class="btn btn-secondary btn-sm" id="btn-add-city" style="margin-left:auto">
+        <span class="material-symbols-outlined" style="font-size:16px">add</span> Add City
+      </button>
+    </div>
+
+    <div id="cities-loading" style="display:flex;align-items:center;justify-content:center;padding:4rem;gap:1rem;color:var(--on-surface-variant)">
+      <div class="spinner"></div> Loading city data…
+    </div>
+    <div id="cities-grid" style="display:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem"></div>
+  </div>
+</main>
+
+<!-- ── PAGE: IMAGE PREDICT ────── -->
+<main class="page" id="page-predict">
+  <div class="page-content">
+    <div style="text-align:center;max-width:700px;margin:0 auto 3rem">
+      <span class="eyebrow">AI Vision Engine</span>
+      <h1 class="page-title">Image AQI Predictor</h1>
+      <p style="color:var(--on-surface-variant);margin-top:.75rem;font-size:.9rem;line-height:1.8">
+        Upload or drag-and-drop a sky/cityscape photo. Our ensemble of ML, DL, and rule-based models will analyze haze, contrast, and color signatures to estimate the Air Quality Index — then cross-reference with live city data.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start">
+    <!-- Column A: Upload -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- Drop zone -->
+        <div class="upload-zone" id="drop-zone">
+          <input type="file" id="img-file-input" accept="image/*"/>
+          <div id="drop-placeholder">
+            <span class="material-symbols-outlined" style="font-size:3rem;color:var(--primary);opacity:.7;margin-bottom:.75rem;display:block">cloud_upload</span>
+            <div style="font-size:1rem;font-weight:700;margin-bottom:.4rem">Drop your image here</div>
+            <div style="font-size:.82rem;color:var(--on-surface-variant)">or click to browse • JPG, PNG, WEBP</div>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div id="img-preview-wrap" style="display:none;position:relative;border-radius:1.25rem;overflow:hidden;border:1px solid rgba(64,73,79,.3);aspect-ratio:16/9;background:#000">
+          <img id="img-preview" style="width:100%;height:100%;object-fit:contain;display:block"/>
+          <div class="scan-line" id="scan-line" style="display:none"></div>
+          <button id="btn-clear-img" style="position:absolute;top:.75rem;right:.75rem;background:rgba(0,0,0,.6);border:none;color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px">
+            <span class="material-symbols-outlined" style="font-size:18px">close</span>
+          </button>
+        </div>
+
+        <!-- City Cross-reference -->
+        <div class="card-glass" style="padding:1.25rem">
+          <div style="font-size:.78rem;font-weight:600;color:var(--on-surface-variant);margin-bottom:.6rem">Cross-reference with city (optional)</div>
+          <div style="display:flex;gap:.6rem">
+            <input id="predict-city-input" style="flex:1;background:var(--surface-container);border:1px solid rgba(64,73,79,.4);border-radius:.6rem;padding:.55rem 1rem;font-size:.85rem;color:var(--on-surface)" placeholder="Enter city name…" type="text"/>
+            <button class="btn btn-secondary btn-sm" id="btn-fetch-city-ref">Fetch</button>
+          </div>
+          <div id="city-ref-result" style="display:none;margin-top:.75rem;padding:.75rem;border-radius:.6rem;background:rgba(104,200,255,.05);border:1px solid rgba(104,200,255,.15);font-size:.82rem">
+            City AQI: <strong id="city-ref-aqi">--</strong> <span id="city-ref-label" style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em"></span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btn-run-prediction" style="width:100%;justify-content:center;padding:1rem;font-size:.95rem;opacity:.4;pointer-events:none" disabled>
+          <span class="material-symbols-outlined">analytics</span> Analyze Image & Predict AQI
+        </button>
+      </div>
+
+    <!-- Column B: Results -->
+      <div id="predict-results-panel" style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- Gauge Result -->
+        <div class="card-glass" style="padding:2rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem">
+          <div style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--outline)">Predicted AQI</div>
+          <div class="gauge-wrap" style="width:180px;height:180px">
+            <svg width="180" height="180" style="transform:rotate(-90deg)">
+              <circle cx="90" cy="90" r="72" fill="transparent" stroke="var(--surface-container-highest)" stroke-width="14"/>
+              <circle id="pred-ring" cx="90" cy="90" r="72" fill="transparent" stroke="var(--outline)" stroke-width="14" stroke-dasharray="452" stroke-dashoffset="452" stroke-linecap="round"/>
+            </svg>
+            <div class="gauge-overlay">
+              <span class="gauge-value" id="pred-value" style="font-size:3.5rem">--</span>
+              <span class="gauge-label" id="pred-label" style="color:var(--outline)">Pending</span>
+            </div>
+          </div>
+          <p id="pred-health-advice" style="text-align:center;font-size:.85rem;color:var(--on-surface-variant);line-height:1.7;max-width:280px">
+            Upload an image to receive an AI-powered AQI prediction.
+          </p>
+        </div>
+
+        <!-- Model Breakdown -->
+        <div class="card-glass" style="padding:1.5rem" id="model-breakdown" style="display:none">
+          <div class="section-label">Model Breakdown</div>
+          <div class="model-bar-wrap">
+            <div class="model-bar-label"><span>🧠 ML (Brightness/Saturation)</span><span id="ml-aqi-val">--</span></div>
+            <div class="model-bar-track"><div class="model-bar-fill" id="ml-bar" style="width:0%;background:linear-gradient(90deg,#3abfff,#68c8ff)"></div></div>
+          </div>
+          <div class="model-bar-wrap">
+            <div class="model-bar-label"><span>🔬 DL (Haze/Color Histogram)</span><span id="dl-aqi-val">--</span></div>
+            <div class="model-bar-track"><div class="model-bar-fill" id="dl-bar" style="width:0%;background:linear-gradient(90deg,#fd9000,#ffb778)"></div></div>
+          </div>
+          <div class="model-bar-wrap" style="margin-bottom:0">
+            <div class="model-bar-label"><span>⚡ Ensemble (Combined)</span><span id="ens-confidence-val">--% confidence</span></div>
+            <div class="model-bar-track"><div class="model-bar-fill" id="ens-bar" style="width:0%;background:linear-gradient(90deg,#24f07e,#3fff8b)"></div></div>
+          </div>
+        </div>
+
+        <!-- Visual Analysis -->
+        <div class="card-glass" style="padding:1.5rem" id="visual-analysis-card" style="display:none">
+          <div class="section-label">Visual Analysis</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem" id="visual-stats">
+            <div style="padding:.75rem;border-radius:.7rem;background:var(--surface-container-low)">
+              <div class="metric-label">Brightness</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem" id="stat-brightness">--</div>
+            </div>
+            <div style="padding:.75rem;border-radius:.7rem;background:var(--surface-container-low)">
+              <div class="metric-label">Saturation</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem" id="stat-saturation">--</div>
+            </div>
+            <div style="padding:.75rem;border-radius:.7rem;background:var(--surface-container-low)">
+              <div class="metric-label">Haze Index</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem" id="stat-haze">--</div>
+            </div>
+            <div style="padding:.75rem;border-radius:.7rem;background:var(--surface-container-low)">
+              <div class="metric-label">Clarity Score</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem" id="stat-clarity">--</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ── API SETTINGS MODAL ──────────────────────────────── -->
+<div id="api-settings-modal" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center">
+  <div style="background:var(--surface-container-high);border:1px solid rgba(104,200,255,.18);border-radius:1.5rem;padding:2rem;max-width:480px;width:calc(100% - 2rem);box-shadow:0 24px 64px rgba(0,0,0,.5);animation:toast-in .3s ease">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+      <div>
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);margin-bottom:.3rem">Configuration</div>
+        <h2 style="font-size:1.25rem;font-weight:800">API Data Sources</h2>
+      </div>
+      <button id="btn-close-settings" style="width:36px;height:36px;border-radius:50%;background:var(--surface-container-highest);color:var(--on-surface-variant);display:flex;align-items:center;justify-content:center;font-size:20px">
+        <span class="material-symbols-outlined" style="font-size:18px">close</span>
+      </button>
+    </div>
+
+    <!-- Status bar -->
+    <div id="api-status-bar" style="margin-bottom:1.25rem;padding:.75rem 1rem;border-radius:.75rem;background:rgba(104,200,255,.08);border:1px solid rgba(104,200,255,.15);font-size:.8rem;color:var(--on-surface-variant);line-height:1.6">
+      <strong style="color:var(--primary)">🌐 Open-Meteo</strong> (free, no key) is always active as fallback.<br>
+      Add keys below to improve coverage &amp; accuracy.
+    </div>
+
+    <!-- WAQI -->
+    <div style="margin-bottom:1.25rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+        <label style="font-size:.78rem;font-weight:700;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.06em">WAQI Token</label>
+        <a href="https://aqicn.org/data-platform/token/" target="_blank" style="font-size:.72rem;color:var(--primary);text-decoration:underline">Get free token ↗</a>
+      </div>
+      <div style="display:flex;gap:.5rem">
+        <input id="input-waqi-token" type="text" placeholder="Paste your WAQI token here…"
+          style="flex:1;background:var(--surface-container);border:1px solid rgba(64,73,79,.5);border-radius:.6rem;padding:.6rem .9rem;font-size:.82rem;color:var(--on-surface);transition:border-color .2s"/>
+        <button id="btn-save-waqi" class="btn btn-primary btn-sm">Save</button>
+      </div>
+      <div style="font-size:.7rem;color:var(--outline);margin-top:.3rem">Best coverage worldwide, including India. Current: <span id="lbl-waqi-status" style="color:var(--tertiary-dim)">demo</span></div>
+    </div>
+
+    <!-- OWM -->
+    <div style="margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+        <label style="font-size:.78rem;font-weight:700;color:var(--on-surface-variant);text-transform:uppercase;letter-spacing:.06em">OpenWeatherMap Key</label>
+        <a href="https://home.openweathermap.org/api_keys" target="_blank" style="font-size:.72rem;color:var(--primary);text-decoration:underline">Get free key ↗</a>
+      </div>
+      <div style="display:flex;gap:.5rem">
+        <input id="input-owm-key" type="text" placeholder="Paste your OWM API key here…"
+          style="flex:1;background:var(--surface-container);border:1px solid rgba(64,73,79,.5);border-radius:.6rem;padding:.6rem .9rem;font-size:.82rem;color:var(--on-surface);transition:border-color .2s"/>
+        <button id="btn-save-owm" class="btn btn-primary btn-sm">Save</button>
+      </div>
+      <div style="font-size:.7rem;color:var(--outline);margin-top:.3rem">Fallback with geocoding. Current: <span id="lbl-owm-status" style="color:var(--outline)">not set</span></div>
+    </div>
+
+    <div style="display:flex;gap:.75rem;justify-content:flex-end">
+      <button id="btn-test-api" class="btn btn-secondary btn-sm">
+        <span class="material-symbols-outlined" style="font-size:15px">wifi</span> Test &amp; Reload
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Floating settings button -->
+<button id="btn-open-settings" title="API Settings"
+  style="position:fixed;bottom:1.5rem;left:1.5rem;z-index:300;width:48px;height:48px;border-radius:50%;background:var(--surface-container-high);border:1px solid rgba(64,73,79,.3);color:var(--on-surface-variant);display:flex;align-items:center;justify-content:center;transition:all .3s ease;box-shadow:0 4px 16px rgba(0,0,0,.3)">
+  <span class="material-symbols-outlined" style="font-size:22px">settings</span>
+</button>
+
+<style>
+#btn-open-settings:hover { background:var(--primary);color:var(--on-primary);transform:rotate(45deg);border-color:transparent; }
+#api-settings-modal.open { display:flex !important; }
+.input-ok { border-color:var(--aqi-good) !important; }
+</style>
+
+<script>
+(function() {
+  function initApiSettings() {
+    const api = window.OpenWeatherAPI;
+    if (!api) return;
+
+    const modal      = document.getElementById('api-settings-modal');
+    const btnOpen    = document.getElementById('btn-open-settings');
+    const btnClose   = document.getElementById('btn-close-settings');
+    const btnSaveW   = document.getElementById('btn-save-waqi');
+    const btnSaveO   = document.getElementById('btn-save-owm');
+    const btnTest    = document.getElementById('btn-test-api');
+    const waqiInput  = document.getElementById('input-waqi-token');
+    const owmInput   = document.getElementById('input-owm-key');
+    const waqiLbl    = document.getElementById('lbl-waqi-status');
+    const owmLbl     = document.getElementById('lbl-owm-status');
+
+    function refreshLabels() {
+      const wt = api.getWAQIToken() || 'demo';
+      waqiLbl.textContent = wt === 'demo' ? 'demo (limited)' : '✅ token set';
+      waqiLbl.style.color = wt === 'demo' ? 'var(--secondary)' : 'var(--aqi-good)';
+      const ok = api.getOWMKey();
+      owmLbl.textContent = ok ? '✅ key set' : 'not set';
+      owmLbl.style.color = ok ? 'var(--aqi-good)' : 'var(--outline)';
+    }
+
+    btnOpen.addEventListener('click', () => {
+      waqiInput.value = api.getWAQIToken() === 'demo' ? '' : api.getWAQIToken();
+      owmInput.value  = api.getOWMKey() || '';
+      refreshLabels();
+      modal.classList.add('open');
+    });
+
+    btnClose.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+    btnSaveW.addEventListener('click', () => {
+      const t = waqiInput.value.trim();
+      if (t) { api.setWAQIToken(t); waqiInput.classList.add('input-ok'); }
+      refreshLabels();
+      if (window.showToast) window.showToast('WAQI token saved!', 'success', 2000);
+    });
+
+    btnSaveO.addEventListener('click', () => {
+      const k = owmInput.value.trim();
+      if (k) { api.setOWMKey(k); owmInput.classList.add('input-ok'); }
+      refreshLabels();
+      if (window.showToast) window.showToast('OWM key saved!', 'success', 2000);
+    });
+
+    btnTest.addEventListener('click', () => {
+      modal.classList.remove('open');
+      api.clearCache();
+      if (window.showToast) window.showToast('Reloading with new keys…', 'info', 2000);
+      setTimeout(() => {
+        const city = window.State?.currentCity || 'Greater Noida, India';
+        if (window.loadCityData) window.loadCityData(city);
+      }, 500);
+    });
+
+    refreshLabels();
+  }
+
+  // Run after other scripts load
+  window.addEventListener('DOMContentLoaded', () => setTimeout(initApiSettings, 200));
+})();
+</script>
+
+<!-- Scripts -->
+<script src="js/utils.js"></script>
+<script src="js/api/openweathermap.js"></script>
+<script src="js/ml/image_processing.js"></script>
+<script src="js/ml/cnn_model.js"></script>
+<script src="js/ml/lstm_model.js"></script>
+<script src="js/predictions/ml_model.js"></script>
+<script src="js/predictions/dl_model.js"></script>
+<script src="js/predictions/rule_based.js"></script>
+<script src="js/predictions/ensemble_model.js"></script>
+<script src="js/features/webcam.js"></script>
+<script src="js/features/alerts.js"></script>
+<script src="js/features/history.js"></script>
+<script src="js/features/admin.js"></script>
+<script src="js/api/forecast.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
